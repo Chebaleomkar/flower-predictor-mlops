@@ -1,4 +1,4 @@
-name: CI - Build & Test Containers
+name: CI - Build & Test Docker Containers
 
 on:
   push:
@@ -7,33 +7,39 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: 🧾 Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
+      - name: 🐳 Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build backend image
+      # Backend Build
+      - name: 🧱 Build Backend Image
         run: docker build -t iris-backend ./backend
 
-      - name: Build frontend image
+      # Frontend Build
+      - name: 🧱 Build Frontend Image
         run: docker build -t iris-frontend ./frontend
 
-      # Optional: Simple test for backend
-      - name: Run backend container test
+      # Optional quick test for backend (requires health endpoint)
+      - name: 🔍 Run Backend Container for Health Check
         run: |
-          docker run -d -p 8000:8000 iris-backend
+          docker run -d -p 8000:8000 --name iris-backend-test iris-backend
+          echo "Waiting for backend to start..."
           sleep 10
-          curl -f http://localhost:8000/health || echo "No health endpoint defined"
+          curl -f http://localhost:8000/health || (echo "Backend health check failed!" && exit 1)
+          docker stop iris-backend-test
 
-      - name: Docker Compose Build (integration)
+      # Optional: build docker-compose stack (integration test)
+      - name: 🔗 Build Compose Stack
         run: docker compose -f docker-compose.yml build
 
-      # Optional: Lint frontend (ensures build is valid)
-      - name: Lint frontend
+      # Optional: simple frontend lint check
+      - name: 💅 Lint Frontend
         run: |
           cd frontend
           npm ci
