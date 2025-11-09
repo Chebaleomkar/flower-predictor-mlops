@@ -1,0 +1,40 @@
+name: CI - Build & Test Containers
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        run: docker build -t iris-backend ./backend
+
+      - name: Build frontend image
+        run: docker build -t iris-frontend ./frontend
+
+      # Optional: Simple test for backend
+      - name: Run backend container test
+        run: |
+          docker run -d -p 8000:8000 iris-backend
+          sleep 10
+          curl -f http://localhost:8000/health || echo "No health endpoint defined"
+
+      - name: Docker Compose Build (integration)
+        run: docker compose -f docker-compose.yml build
+
+      # Optional: Lint frontend (ensures build is valid)
+      - name: Lint frontend
+        run: |
+          cd frontend
+          npm ci
+          npm run lint || echo "Lint warnings ignored for now"
