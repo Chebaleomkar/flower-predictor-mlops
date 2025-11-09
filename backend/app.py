@@ -8,14 +8,19 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Iris Predictor")
 
-# allow CORS (adjust origins in production)
+origins = [
+    "http://localhost:3000",  # for local dev
+    "https://flower-predictor-iris-ann-mlops-elouce8l8.vercel.app",  # your Vercel frontend
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # change to your Vercel frontend URL for production
+    allow_origins=origins,           # allow only trusted domains
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # Load model and scaler at startup
 MODEL_PATH = "models/iris_model.h5"
